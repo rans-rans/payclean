@@ -58,26 +58,78 @@ with `VITE_OLLAMA_URL=http://localhost:11434` and start Ollama with `OLLAMA_ORIG
 
 ## GitHub Pages
 
+Live site: **https://rans-rans.github.io/payclean/**
+
 Pushing to `main` builds and deploys the site with `.github/workflows/deploy.yml`. One-time setup: in the repo on
-GitHub, open **Settings → Pages** and set **Source** to **GitHub Actions**. The site is then at
-`https://<user>.github.io/<repo>/`.
+GitHub, open **Settings → Pages** and set **Source** to **GitHub Actions**.
 
-The hosted page runs entirely in the visitor's browser and calls **their own** Ollama at `http://localhost:11434`
-(there's no proxy on Pages). Ollama only accepts pages it trusts, so each user allows the site once:
+### Let the hosted site use your Ollama
 
-```bash
-sudo systemctl edit ollama
-```
+The hosted page runs entirely in your browser and calls **your own** Ollama at `http://localhost:11434` (there's
+no proxy on Pages, and nothing leaves your computer). Ollama only answers pages it trusts, and by default that's
+just `localhost`, so allow the site once.
+
+**Linux (Ollama installed as a systemd service)**
+
+1. Open an override file for the service:
+
+   ```bash
+   sudo systemctl edit ollama
+   ```
+
+2. The editor shows a mostly empty file. Type your settings **between the two `###` comment lines at the top**;
+   anything below the second comment is discarded:
+
+   ```
+   ### Editing /etc/systemd/system/ollama.service.d/override.conf
+   ### Anything between here and the comment below will become the contents of the drop-in file
+
+   [Service]
+   Environment="OLLAMA_ORIGINS=https://rans-rans.github.io"
+
+   ### Edits below this comment will be discarded
+   ...
+   ```
+
+   Use the origin only: `https://rans-rans.github.io`, with no `/payclean` path and no trailing slash. Ollama
+   adds it to its built-in `localhost` list, so running PayClean locally keeps working.
+
+3. Save, close the editor, and restart Ollama:
+
+   ```bash
+   sudo systemctl restart ollama
+   ```
+
+4. Check that it took effect. The list should start with the site you added:
+
+   ```bash
+   journalctl -u ollama -n 30 --no-pager | grep -o "OLLAMA_ORIGINS:\[[^]]*" | head -1
+   ```
+
+**Adding more settings later**
+
+Run `sudo systemctl edit ollama` again. Your earlier lines are still there. Add one `Environment=` line per
+setting under the same `[Service]` header, then restart Ollama:
 
 ```ini
 [Service]
-Environment="OLLAMA_ORIGINS=https://<user>.github.io"
+Environment="OLLAMA_ORIGINS=https://rans-rans.github.io,https://example.com"
+Environment="OLLAMA_KEEP_ALIVE=10m"
 ```
 
-```bash
-sudo systemctl restart ollama
-```
+- To allow several sites, put them in **one** `OLLAMA_ORIGINS` value, separated by commas. A second
+  `OLLAMA_ORIGINS=` line replaces the first instead of adding to it.
+- Every other variable (`OLLAMA_KEEP_ALIVE`, `OLLAMA_CONTEXT_LENGTH`, `OLLAMA_HOST`, …) gets its own line.
 
-Recent Chrome versions also ask the first time a site wants to reach devices on your computer or network;
-click **Allow**.
+**macOS / Windows (Ollama desktop app)**
 
+- macOS: `launchctl setenv OLLAMA_ORIGINS "https://rans-rans.github.io"`, then quit and reopen Ollama.
+- Windows: add `OLLAMA_ORIGINS` = `https://rans-rans.github.io` under *Edit the system environment variables →
+  Environment Variables*, then quit Ollama from the tray and reopen it.
+
+**In the browser**
+
+Open https://rans-rans.github.io/payclean/. Section 1 should say *Connected · N models installed*. Recent
+Chrome and Edge versions ask once whether the site may access devices on your local network: click **Allow**.
+Chrome, Edge and Firefox work. Safari may block `http://localhost` from an https site, so use another browser.
+If it still can't connect, the error message on the page says what to check.
