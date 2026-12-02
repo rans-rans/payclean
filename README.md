@@ -63,6 +63,19 @@ Live site: **https://rans-rans.github.io/payclean/**
 Pushing to `main` builds and deploys the site with `.github/workflows/deploy.yml`. One-time setup: in the repo on
 GitHub, open **Settings → Pages** and set **Source** to **GitHub Actions**.
 
+The build uses relative paths, so the same output works at `https://rans-rans.github.io/payclean/`, on a custom
+domain, or in any sub-folder.
+
+### Custom domain (optional)
+
+1. At your DNS provider, add a **CNAME** record: name `payclean` (your subdomain), value `rans-rans.github.io`.
+   On Cloudflare, set it to *DNS only* (grey cloud).
+2. Recommended: verify the parent domain under your GitHub account **Settings → Pages → Add a domain**.
+3. In this repo: **Settings → Pages → Custom domain**, enter e.g. `payclean.yourdomain.com`, save, and tick
+   **Enforce HTTPS** once the certificate is ready. No `CNAME` file is needed because the site deploys with Actions.
+4. Add the new address to `OLLAMA_ORIGINS` (see below), e.g.
+   `OLLAMA_ORIGINS=https://rans-rans.github.io,https://payclean.yourdomain.com`.
+
 ### Let the hosted site use your Ollama
 
 The hosted page runs entirely in your browser and calls **your own** Ollama at `http://localhost:11434` (there's

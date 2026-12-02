@@ -11,7 +11,7 @@ const allowedHosts = [
 ]
 
 // https://vite.dev/config/
-export default defineConfig(({ mode }) => {
+export default defineConfig(({ command, mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
   let target = (env.OLLAMA_HOST || 'http://localhost:11434').trim()
   if (!/^https?:\/\//.test(target)) target = `http://${target}`
@@ -29,6 +29,9 @@ export default defineConfig(({ mode }) => {
   }
 
   return {
+    // Relative asset paths: the same build works at https://<user>.github.io/<repo>/, on a custom domain,
+    // or in any sub-folder, with no rebuild when the address changes.
+    base: command === 'build' ? './' : '/',
     plugins: [svelte()],
     server: { allowedHosts, proxy },
     preview: { allowedHosts, proxy },

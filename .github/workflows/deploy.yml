@@ -25,9 +25,9 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Build
-        # The site is served from https://<user>.github.io/<repo>/, and there is no dev-server proxy,
-        # so the page calls the visitor's own Ollama on localhost directly.
-        run: npx vite build --base "/${{ github.event.repository.name }}/"
+        # Asset paths are relative (see vite.config.ts), so this works on github.io/<repo>/ and on a custom domain.
+        # There is no dev-server proxy on Pages, so the page calls the visitor's own Ollama on localhost directly.
+        run: npm run build
         env:
           VITE_OLLAMA_URL: http://localhost:11434
       - uses: actions/configure-pages@v5
